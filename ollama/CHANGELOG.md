@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- Update Ollama to 0.40.17 ([release notes](https://github.com/ollama/ollama/releases/tag/v0.40.17)).
+
 ## 1.0.1
 
 - Ollama's official image is now pinned by digest as well as by version (still 0.40.16). Your host builds exactly the image that was tested, even if the tag is pushed again.
