@@ -2,8 +2,8 @@
 # multi-arch index. Docker builds from the digest and ignores the tag, so every
 # host gets exactly the image CI tested, even if the tag is pushed again. The
 # weekly update workflow moves both pins after a test build at the new digest.
-ARG OLLAMA_VERSION=0.40.22
-ARG OLLAMA_DIGEST=sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06
+ARG OLLAMA_VERSION=0.40.25
+ARG OLLAMA_DIGEST=sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
 FROM ollama/ollama:${OLLAMA_VERSION}@${OLLAMA_DIGEST}
 
 ARG BUILD_VERSION
