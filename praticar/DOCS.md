@@ -20,6 +20,7 @@ If the installation fails with "unauthorized" or "denied", the token is missing,
 | --- | --- | --- |
 | `url` | none, required | The address people open, such as `https://study.example.com`. Links and secure cookies depend on it. |
 | `cloudflare` | `false` | Turn it on only when every visitor comes through a Cloudflare tunnel. The app then reads each visitor's address from the `CF-Connecting-IP` header, so wrong passwords slow down only the person who types them. Leave it off otherwise, because anyone could write that header. |
+| `reset_admin_password` | `false` | Turn it on only when an administrator has forgotten the password. See [Forgotten administrator password](#forgotten-administrator-password). |
 
 ## Open it to the internet
 
@@ -39,6 +40,17 @@ While there are no accounts, each start writes a setup link to the **Log** tab. 
 
 Treat that link like a password until you have used it.
 
+## Forgotten administrator password
+
+Anyone else who forgets a password asks an administrator, who makes a new link inside the app. If no administrator can log in:
+
+1. On the **Configuration** tab, turn on **Reset the administrator's password**, select **Save** and restart the app.
+2. On the **Log** tab, open the latest link. It works once, for 24 hours. If there are several administrators, there is a link for each.
+3. The page greets you by name, and that is the name to log in with. Choose a new password. Your other devices have to log in again. Nothing else changes.
+4. Turn the option off, select **Save** and restart the app.
+
+Each start cancels the unused links that earlier starts wrote, so after the last step none of them works. While the option is on, each start writes a new link, and anyone who can read the log can use it. Links made inside the app aren't affected.
+
 ## Backups
 
 Home Assistant's backups include accounts, progress and settings. The app is stopped for a few seconds while its data is copied, so the database is always whole. Phones keep working meanwhile and catch up afterwards.
@@ -54,13 +66,14 @@ The app also keeps a daily copy of its database for two weeks. Those stay on you
 - **Nothing private in shared caches.** Everything behind the login is marked as private, so a CDN doesn't keep it.
 - **Only its own folder.** It has no folder mappings, and no access to your configuration, media or shares.
 - **No API access or extra privileges.** It can't call Home Assistant's or Supervisor's API. It gives up root privileges before it starts and runs under Docker's default AppArmor profile.
-- **Logs.** The log shows starts, stops and errors. It has no names, addresses or passwords. The setup link is the only secret, and it stops working once it is used.
+- **Logs.** The log shows starts, stops and errors. It has no names, addresses or passwords. The only secrets are the setup link and, while the reset option is on, the links to choose a new administrator password. Each works once, for 24 hours, and only until the next start.
 
 ## Troubleshooting
 
 - **The app doesn't start.** Check that `url` is filled in and starts with `https://` or `http://`.
 - **The address answers with a tunnel error.** Check that the app is running, and the hostname and port in the tunnel's settings.
 - **Someone has to wait after too many attempts.** They can use a device that has logged in before, or ask the administrator for a new link.
+- **The administrator forgot the password.** See [Forgotten administrator password](#forgotten-administrator-password).
 
 ## License
 

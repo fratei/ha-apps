@@ -6,7 +6,7 @@
 # - no Home Assistant or Supervisor API access, and no extra privileges
 # - Docker's default AppArmor profile, and an init process
 name: PratiCar
-version: "1.0.0"
+version: "1.1.0"
 slug: praticar
 description: Private study app for one family. Needs a key to download its image
 url: https://github.com/fratei/ha-apps/tree/main/praticar
@@ -23,6 +23,8 @@ backup_exclude:
 options:
   url: null
   cloudflare: false
+  reset_admin_password: false
 schema:
   url: url
   cloudflare: bool
+  reset_admin_password: bool

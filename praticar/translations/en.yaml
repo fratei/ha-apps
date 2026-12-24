@@ -7,3 +7,8 @@ configuration:
     description: >-
       Turn this on only when every visitor comes through a Cloudflare tunnel. The app then reads each visitor's
       address from Cloudflare, so wrong passwords slow down only the person who types them.
+  reset_admin_password:
+    name: Reset the administrator's password
+    description: >-
+      For an administrator who forgot the password. While this is on, each start writes a link to the log to choose a
+      new one. Restart the app after turning this on, and again after turning it off.
