@@ -7,7 +7,7 @@ A private study app for one family. It has its own accounts, works offline on ph
 The image is private, so Home Assistant needs a key first:
 
 1. On GitHub, create a **personal access token (classic)** with only the `read:packages` scope, using an account that can read the image.
-2. In Home Assistant's app store, add it to the registry credentials: registry `ghcr.io`, your GitHub user name, and the token as the password.
+2. In Home Assistant, go to **Settings** > **Apps** > **App store**, select ⋮ > **Registry credentials** > **Add registry**, and enter `ghcr.io`, your GitHub user name, and the token as the password.
 3. Find **PratiCar** in the store and select **Install**. If the store doesn't show it, select ⋮ > **Check for updates**.
 4. On the **Configuration** tab, fill in the options below.
 5. Turn on **Start on boot** and **Watchdog**, then select **Start**.
