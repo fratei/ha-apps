@@ -1,0 +1,28 @@
+# The secure defaults are left out on purpose, because the app linter rejects
+# keys set to their default value. So this app has:
+# - no host ports, no ingress and no host network: only other apps, such as a
+#   tunnel, reach it on the internal network
+# - no folder mappings: it sees only its own /data folder
+# - no Home Assistant or Supervisor API access, and no extra privileges
+# - Docker's default AppArmor profile, and an init process
+name: PratiCar
+version: "1.0.0"
+slug: praticar
+description: Private study app for one family. Needs a key to download its image
+url: https://github.com/fratei/ha-apps/tree/main/praticar
+# Private: Home Assistant needs a GitHub key to download it.
+image: ghcr.io/fratei/praticar
+arch:
+  - amd64
+# Stopped while it is backed up, so the backup always has a whole database.
+backup: cold
+# The app's own daily copies. Backups already keep older versions.
+backup_exclude:
+  - copias
+  - copias/**
+options:
+  url: null
+  cloudflare: false
+schema:
+  url: url
+  cloudflare: bool

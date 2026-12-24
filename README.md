@@ -7,6 +7,7 @@ Apps (formerly called add-ons) for Home Assistant.
 | App | Description |
 | --- | --- |
 | [Ollama](ollama/) | A minimal, locked-down local AI server, built from Ollama's official image, with Ollama's cloud turned off. |
+| [PratiCar](praticar/) | A private study app for one family. Its image is private, so it only installs with a key. |
 
 ## Installation
 
@@ -23,9 +24,15 @@ Apps need Home Assistant OS.
 
 ## Updates
 
+### Ollama
+
 A weekly GitHub Actions job looks for a new stable Ollama release. It reads the digest of the release's image once, test-builds that image for amd64 and aarch64, then pins the new version and that digest and raises the app version. Home Assistant then offers the update.
 
 Ollama's image is pinned by digest, so your host builds exactly the image that was tested. A tag that is pushed again later can't change it.
+
+### PratiCar
+
+Its image is built and tested in a private repository. A new version is offered when `praticar/config.yaml` names it.
 
 ## License
 

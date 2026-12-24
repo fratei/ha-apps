@@ -34,8 +34,14 @@ defaults:
 
 jobs:
   lint:
-    name: Lint
+    name: Lint ${{ matrix.app }}
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - ollama
+          - praticar
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -45,7 +51,7 @@ jobs:
       - name: Run the Home Assistant app linter
         uses: frenck/action-app-linter@v2
         with:
-          path: ./ollama
+          path: ./${{ matrix.app }}
 
   build:
     name: Build ${{ matrix.arch }}
