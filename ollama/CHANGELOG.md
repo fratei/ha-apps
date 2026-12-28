@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7
+
+- Update Ollama to 0.40.26 ([release notes](https://github.com/ollama/ollama/releases/tag/v0.40.26)).
+
 ## 1.0.6
 
 - Update Ollama to 0.40.25 ([release notes](https://github.com/ollama/ollama/releases/tag/v0.40.25)).
