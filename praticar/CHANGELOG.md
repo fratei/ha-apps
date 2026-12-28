@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.2
+
+- The administrator can correct the answer to a question that someone reported, and say why. The family then reads that text, and the old explanation goes away. If the report is wrong, the question can stay as it is.
+- Withdrawing or correcting a question can be undone at any time, also for decisions made in earlier versions. Past results never change.
+- An answer that was chosen for a question the family already had, and that earlier versions ignored, starts to count when this version starts.
+- Open phones find changed questions and new versions when the app comes back to the screen or gets a connection, but never during an exam.
+- With a weak connection, the app opens after a few seconds with what is already on the phone.
+
 ## 1.2.1
 
 - Correcting or withdrawing a question no longer changes past results: exams, XP, badges, challenges and the virtual licence stay as they were. Exams that were already affected get their original result back.
