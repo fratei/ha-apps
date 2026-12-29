@@ -40,6 +40,8 @@ While there are no accounts, each start writes a setup link to the **Log** tab. 
 
 Treat that link like a password until you have used it.
 
+There can be several administrators. Any of them can invite another one or share that role with someone who already has an account, and there is always at least one.
+
 ## Forgotten administrator password
 
 Anyone else who forgets a password asks an administrator, who makes a new link inside the app. If no administrator can log in:
@@ -55,9 +57,9 @@ Each start cancels the unused links that earlier starts wrote, so after the last
 
 Home Assistant's backups include accounts, progress and settings. The app is stopped for a few seconds while its data is copied, so the database is always whole. Phones keep working meanwhile and catch up afterwards.
 
-To go back, restore the app from a backup. Each phone then sends back anything it knows that the backup didn't have.
+To go back, restore the app from a backup. Each phone then sends back anything it knows that the backup didn't have. Someone who joined after the backup was made needs a new invitation. If they use the same name, the app then offers them the study that is still on their phone.
 
-The app also keeps a daily copy of its database for two weeks. Those stay on your host and out of the backups.
+The app also keeps a daily copy of its database for two weeks. Those stay on your host and out of the backups. Once a day it checks the database and that copy, and tells the administrators inside the app if something is wrong.
 
 ## Security
 
@@ -72,8 +74,8 @@ The app also keeps a daily copy of its database for two weeks. Those stay on you
 
 - **The app doesn't start.** Check that `url` is filled in and starts with `https://` or `http://`.
 - **The address answers with a tunnel error.** Check that the app is running, and the hostname and port in the tunnel's settings.
-- **Someone has to wait after too many attempts.** They can use a device that has logged in before, or ask the administrator for a new link.
-- **The administrator forgot the password.** See [Forgotten administrator password](#forgotten-administrator-password).
+- **Someone has to wait after too many attempts.** They can use a device that has logged in before, or ask an administrator for a new link.
+- **An administrator forgot the password.** See [Forgotten administrator password](#forgotten-administrator-password).
 
 ## License
 
