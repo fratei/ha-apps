@@ -6,7 +6,7 @@ This app runs [Ollama](https://ollama.com) on your Home Assistant host, so Home 
 
 1. In Home Assistant, go to **Settings** > **Apps** > **App store**.
 2. Select ⋮ in the top right > **Repositories**, add `https://github.com/fratei/ha-apps`, select **Add**, then **Close**.
-3. Find **Ollama** in the store and select **Install**. Your host builds the app from Ollama's official image, a download of several GB, so this takes a while.
+3. Find **Ollama** in the store and select **Install**. Your host downloads Ollama's official image, which is several GB, and builds the app from it without the parts for graphics cards, so this takes a while. Keep about 10 GB of disk space free for it. The finished app takes less than 1 GB, plus the models you download.
 4. Turn on **Start on boot** and **Watchdog**, then select **Start**.
 5. On the app's **Info** page, note the **Hostname**, for example `1a2b3c4d-ollama`. You need it in the next section.
 
@@ -49,8 +49,8 @@ The server runs as `nice -n 10 ollama serve`, at low CPU priority, so Home Assis
 - **Only its own folder.** The app has no folder mappings. It sees only its own `/data` folder, not your Home Assistant configuration, media or shares.
 - **No API access or extra privileges.** It can't call Home Assistant's or Supervisor's API, has no extra privileges and runs under Docker's default AppArmor profile.
 - **No cloud.** Ollama refuses cloud models (names ending in `-cloud`), web search and web fetch, with the error "ollama cloud is disabled". Downloads from Ollama's model library still work.
-- **Models stay out of backups**, which keeps backups small. After you restore a backup, open the AI task on the Ollama entry, select **Reconfigure** and save it, so Home Assistant downloads the model again.
-- **Pinned and tested.** The app is built from Ollama's official image, pinned by version and by digest. Your host builds exactly the image that the build check tested, even if the version's tag is later pushed again with other content. A weekly job test-builds each new stable release for both architectures, then pins the digest it tested.
+- **Models stay out of backups**, which keeps backups small: the app itself adds only about 0.1 GB to each one. After you restore a backup, open the AI task on the Ollama entry, select **Reconfigure** and save it, so Home Assistant downloads the model again.
+- **Pinned and tested.** The app is built from Ollama's official image, pinned by version and by digest, without its parts for graphics cards. The build check confirms that every other file is the same as in the official image. Your host builds from exactly the image that was tested, even if the version's tag is later pushed again with other content. A weekly job test-builds each new stable release for both architectures, then pins the digest it tested.
 - **Logs.** Debug logging and request logging are off, and the app has no option to turn them on. For each request, the log shows its path, timing and token counts, but not the prompt or the reply. Prompts and replies stay in memory: the build check confirms that none reach the log or a file, including before each Ollama update.
 
 ## Choosing a model
@@ -61,7 +61,9 @@ The server runs as `nice -n 10 ollama serve`, at low CPU priority, so Home Assis
 
 ## Hardware acceleration
 
-The app runs models on the CPU only. Ollama's experimental Vulkan support could use an Intel or AMD integrated GPU, but it needs access to the host's `/dev/dri` devices, which this app doesn't have. That may become an option later, if the CPU turns out to be too slow.
+The app runs models on the CPU only. Ollama's parts for graphics cards (CUDA, JetPack, MLX and Vulkan) are most of the official image, and they are left out of the app.
+
+Ollama's experimental Vulkan support could use an Intel or AMD integrated GPU. It would need the Vulkan parts back in the app, and access to the host's `/dev/dri` devices, which this app doesn't have. That may become an option later, if the CPU turns out to be too slow.
 
 ## Troubleshooting
 

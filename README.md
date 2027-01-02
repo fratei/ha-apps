@@ -6,7 +6,7 @@ Apps (formerly called add-ons) for Home Assistant.
 
 | App | Description |
 | --- | --- |
-| [Ollama](ollama/) | A minimal, locked-down local AI server, built from Ollama's official image, with Ollama's cloud turned off. |
+| [Ollama](ollama/) | A minimal, locked-down local AI server, built from Ollama's official image without its graphics-card parts, with Ollama's cloud turned off. |
 | [PratiCar](praticar/) | A private study app for one family. Its image is private, so it only installs with a key. |
 
 ## Installation
@@ -26,9 +26,11 @@ Apps need Home Assistant OS.
 
 ### Ollama
 
-A weekly GitHub Actions job looks for a new stable Ollama release. It reads the digest of the release's image once, test-builds that image for amd64 and aarch64, then pins the new version and that digest and raises the app version. Home Assistant then offers the update.
+A weekly GitHub Actions job looks for a new stable Ollama release. It reads the digest of the release's image once, test-builds the app from it for amd64 and aarch64, then pins the new version and that digest and raises the app version. Home Assistant then offers the update.
 
-Ollama's image is pinned by digest, so your host builds exactly the image that was tested. A tag that is pushed again later can't change it.
+Ollama's image is pinned by digest, so your host builds from exactly the image that was tested. A tag that is pushed again later can't change it.
+
+The app leaves out the parts of that image for graphics cards, which keeps backups small. The test build checks that everything else is unchanged and that the app is still small. If a new release doesn't pass, the job fails and the app stays on the version it has.
 
 ### PratiCar
 

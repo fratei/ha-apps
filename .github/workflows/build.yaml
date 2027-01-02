@@ -154,22 +154,141 @@ jobs:
             ollama
           docker image ls local/ollama:test
 
-      # The digest must be a multi-arch index with this platform, and the app's
-      # layers must be exactly that platform's layers.
-      - name: Check that the image is built from the pinned digest
+      # Hosts of both architectures build from the digest, so it must be a
+      # multi-arch index with this platform.
+      - name: Check the pinned digest
         env:
           OLLAMA_DIGEST: ${{ steps.versions.outputs.digest }}
         run: |
-          docker buildx imagetools inspect "ollama/ollama@$OLLAMA_DIGEST" --format '{{json .}}' > "$RUNNER_TEMP/base.json"
-          jq '.manifest | {digest, mediaType, platforms: [.manifests[]?.platform | "\(.os)/\(.architecture)"]}' "$RUNNER_TEMP/base.json"
-          jq -e --arg digest "$OLLAMA_DIGEST" \
-            '.manifest.digest == $digest and (.manifest.mediaType | IN("application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.list.v2+json"))' \
-            "$RUNNER_TEMP/base.json"
-          docker image inspect local/ollama:test --format '{{json .RootFS.Layers}}' > "$RUNNER_TEMP/layers.json"
-          if ! jq -e --arg platform "$PLATFORM" --slurpfile app "$RUNNER_TEMP/layers.json" \
-            '(.image[$platform].rootfs.diff_ids // []) as $base | ($base | length) > 0 and $app[0][:($base | length)] == $base' \
-            "$RUNNER_TEMP/base.json"; then
-            echo "::error::The image isn't built from the $PLATFORM image of ollama/ollama@$OLLAMA_DIGEST"
+          docker buildx imagetools inspect "ollama/ollama@$OLLAMA_DIGEST" --format '{{json .Manifest}}' > "$RUNNER_TEMP/index.json"
+          jq '{digest, mediaType, platforms: [.manifests[]?.platform | "\(.os)/\(.architecture)"]}' "$RUNNER_TEMP/index.json"
+          jq -e --arg digest "$OLLAMA_DIGEST" --arg platform "$PLATFORM" \
+            '.digest == $digest and (.mediaType | IN("application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.list.v2+json"))
+              and any(.manifests[]?.platform; "\(.os)/\(.architecture)" == $platform)' \
+            "$RUNNER_TEMP/index.json"
+
+      # The app must be the official image of that digest without its
+      # graphics-card parts, and nothing else. So everything in the app must be
+      # the same as in the official image, and everything it lacks must be a
+      # known graphics-card part. A release that doesn't fit this fails here, so
+      # someone can look at it before hosts get it.
+      - name: Check that only the graphics-card parts are left out
+        env:
+          OLLAMA_DIGEST: ${{ steps.versions.outputs.digest }}
+        shell: python
+        run: |
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          import tarfile
+          from collections import Counter
+          from pathlib import Path
+
+          PLATFORM = os.environ["PLATFORM"]
+          OFFICIAL = f"ollama/ollama@{os.environ['OLLAMA_DIGEST']}"
+          APP = "local/ollama:test"
+
+          # CUDA and JetPack, MLX, and Vulkan with Ubuntu's Vulkan drivers and
+          # LLVM, which only those drivers need.
+          GRAPHICS = re.compile(
+              r"usr/lib/ollama/(cuda_[^/]+|mlx_[^/]+|include|vulkan)(/.+)?"
+              r"|usr/lib/[^/]+-linux-gnu/(libvulkan|libVkLayer_|libLLVM)[^/]*"
+              r"|(usr/share|etc)/vulkan(/.+)?"
+          )
+          GRAPHICS_ENV = re.compile(
+              r"NVIDIA_\w+=.*|LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64"
+          )
+
+
+          def docker(*args):
+              result = subprocess.run(["docker", *args], check=True, stdout=subprocess.PIPE, text=True)
+              return result.stdout.strip()
+
+
+          def read_files(image):
+              """Map each path to its type, permissions, owner, link target, size and content."""
+              export = Path(os.environ["RUNNER_TEMP"], "export.tar")
+              container = docker("create", "--platform", PLATFORM, image)
+              docker("export", "--output", str(export), container)
+              docker("rm", container)
+              files = {}
+              with tarfile.open(export) as tar:
+                  for entry in tar:
+                      if entry.islnk():  # A second name for a file that came before.
+                          files[entry.name] = files[entry.linkname]
+                          continue
+                      content = capability = None
+                      if entry.isreg():
+                          content = hashlib.file_digest(tar.extractfile(entry), "sha256").hexdigest()
+                          capability = entry.pax_headers.get("SCHILY.xattr.security.capability")
+                      files[entry.name] = (
+                          entry.type, f"{entry.mode:o}", entry.uid, entry.gid,
+                          entry.linkname, entry.size, content, capability,
+                      )
+              export.unlink()
+              return files
+
+
+          def read_config(image):
+              return json.loads(docker("image", "inspect", image))[0]["Config"]
+
+
+          docker("pull", "--quiet", "--platform", PLATFORM, OFFICIAL)
+          official, app = read_files(OFFICIAL), read_files(APP)
+          problems = []
+
+          for path in sorted(official.keys() | app.keys()):
+              if path not in official:
+                  problems.append(f"/{path} isn't in the official image")
+              elif path not in app:
+                  if not GRAPHICS.fullmatch(path):
+                      problems.append(f"/{path} is missing, but isn't a known graphics-card part")
+              elif app[path] != official[path]:
+                  problems.append(f"/{path} is {app[path]}, but {official[path]} in the official image")
+              elif GRAPHICS.fullmatch(path):
+                  problems.append(f"/{path} is a graphics-card part")
+              elif path.startswith("usr/lib/ollama/") and app[path][0] == tarfile.DIRTYPE:
+                  # The processor's part has no folders, only files.
+                  problems.append(f"/{path} is probably a new graphics-card part")
+
+          # The app's image starts empty, so it only has the settings that the
+          # Dockerfile repeats.
+          theirs, ours = read_config(OFFICIAL), read_config(APP)
+          for name, default in {
+              "User": "", "WorkingDir": "/", "Volumes": {}, "ExposedPorts": {}, "StopSignal": "",
+          }.items():
+              if (ours.get(name) or default) != (theirs.get(name) or default):
+                  problems.append(f"The image's {name} is {ours.get(name)}, but {theirs.get(name)} in the official image")
+          for variable in theirs["Env"]:
+              if variable not in ours["Env"] and not GRAPHICS_ENV.fullmatch(variable):
+                  problems.append(f"The Dockerfile doesn't set {variable}, as the official image does")
+
+          left_out = Counter()
+          for path in official.keys() - app.keys():
+              left_out["/".join(path.split("/")[:4])] += official[path][5]
+          print(f"Left out of {OFFICIAL}:")
+          for path, size in left_out.most_common():
+              print(f"{size / 1e6:10.1f} MB  /{path}")
+          print(f"{left_out.total() / 1e6:10.1f} MB  in total")
+          print(f"Kept: {sum(file[5] for file in app.values()) / 1e6:.1f} MB in {len(app)} files and folders")
+
+          for problem in problems[:50]:
+              print(f"::error::{problem}")
+          if problems:
+              raise SystemExit(f"{len(problems)} problems")
+
+      # Home Assistant puts the whole image in every backup, so a release that
+      # makes it much bigger fails here too.
+      - name: Check the size in a backup
+        env:
+          MAX_MB: 150
+        run: |
+          size=$(docker save local/ollama:test | gzip | wc -c)
+          echo "$((size / 1000000)) MB packed, with a limit of $MAX_MB MB"
+          if (( size > MAX_MB * 1000000 )); then
+            echo "::error::The app adds $((size / 1000000)) MB to every backup, over the limit of $MAX_MB MB"
             exit 1
           fi
 

@@ -4,7 +4,33 @@
 # weekly update workflow moves both pins after a test build at the new digest.
 ARG OLLAMA_VERSION=0.40.26
 ARG OLLAMA_DIGEST=sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
-FROM ollama/ollama:${OLLAMA_VERSION}@${OLLAMA_DIGEST}
+FROM ollama/ollama:${OLLAMA_VERSION}@${OLLAMA_DIGEST} AS official
+
+# Remove the graphics-card parts, which are most of that image. The app runs on
+# the processor only and never uses them: CUDA and JetPack (cuda_*), MLX
+# (mlx_*, include) and Vulkan, with Ubuntu's Vulkan drivers and LLVM, which only
+# those drivers need. CI checks that everything else is still there, unchanged.
+RUN rm -rf \
+    /usr/lib/ollama/cuda_* \
+    /usr/lib/ollama/mlx_* \
+    /usr/lib/ollama/include \
+    /usr/lib/ollama/vulkan \
+    /usr/lib/*-linux-gnu/libvulkan* \
+    /usr/lib/*-linux-gnu/libVkLayer_* \
+    /usr/lib/*-linux-gnu/libLLVM* \
+    /usr/share/vulkan \
+    /etc/vulkan
+
+# Start from an empty image and copy what is left. Home Assistant puts every
+# layer of the app's image in each backup, and a file that is only deleted in a
+# later layer is still in the one below it.
+FROM scratch
+COPY --from=official / /
+
+# An empty image has no settings, so these repeat the ones in Ollama's image.
+# Its settings for NVIDIA cards are left out.
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EXPOSE 11434
 
 ARG BUILD_VERSION
 ARG BUILD_ARCH

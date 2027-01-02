@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- The app no longer contains Ollama's parts for graphics cards: CUDA, JetPack, MLX and Vulkan. It never used them, because it runs on the CPU only. Everything else is unchanged (still Ollama 0.40.26).
+- The app now adds about 0.1 GB to each backup. Before, it added 3.5 GB on amd64 and 2.6 GB on aarch64.
+- For each new Ollama version, your host still downloads Ollama's full official image, because it builds the app from it.
+
 ## 1.0.7
 
 - Update Ollama to 0.40.26 ([release notes](https://github.com/ollama/ollama/releases/tag/v0.40.26)).
